@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Family Finance Pro</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="logo">🏠 <span>Family Finance</span><small>Professional</small></div>
+  <button class="nav active" data-view="dashboard">📊 Dashboard</button>
+  <button class="nav" data-view="transaction">➕ নতুন এন্ট্রি</button>
+  <button class="nav" data-view="transactions">📋 লেনদেন</button>
+  <button class="nav" data-view="budget">🎯 বাজেট</button>
+  <button class="nav" data-view="bills">🔔 বিল/কিস্তি</button>
+  <button class="nav" data-view="accounts">🏦 হিসাব/Wallet</button>
+  <button class="nav" data-view="reports">📈 রিপোর্ট</button>
+  <button class="nav" data-view="settings">⚙️ সেটিংস</button>
+</aside>
+
+<main class="main">
+<header><div><h1 id="pageTitle">ড্যাশবোর্ড</h1><p>আপনার পরিবারের আর্থিক অবস্থার এক নজরের হিসাব</p></div>
+<div class="header-actions"><button onclick="backup()">⬇ Backup</button><label class="filebtn">⬆ Restore<input type="file" id="restore" accept=".json"></label></div></header>
+
+<section id="dashboard" class="view active">
+<div class="cards">
+ <div class="card"><span>মোট আয়</span><b id="sIncome">৳0</b><small>সকল সময়</small></div>
+ <div class="card"><span>মোট ব্যয়</span><b id="sExpense">৳0</b><small>সকল সময়</small></div>
+ <div class="card"><span>বর্তমান ব্যালেন্স</span><b id="sBalance">৳0</b><small>আয় - ব্যয়</small></div>
+ <div class="card"><span>এই মাসের সঞ্চয়</span><b id="sSaving">৳0</b><small>এই মাস</small></div>
+</div>
+<div class="grid2">
+ <div class="panel"><h3>📊 মাসভিত্তিক আয় ও ব্যয়</h3><canvas id="monthlyChart"></canvas></div>
+ <div class="panel"><h3>🥧 ব্যয়ের খাত</h3><canvas id="expenseChart"></canvas></div>
+</div>
+<div class="grid2">
+ <div class="panel"><h3>💳 Wallet/Account Balance</h3><div id="walletSummary"></div></div>
+ <div class="panel"><h3>🧾 সাম্প্রতিক লেনদেন</h3><div id="recent"></div></div>
+</div>
+</section>
+
+<section id="transaction" class="view">
+<div class="panel"><h2>নতুন আয়/ব্যয়</h2>
+<form id="txForm" class="formgrid">
+<label>ধরন<select id="txType"><option value="income">আয়</option><option value="expense">ব্যয়</option></select></label>
+<label>তারিখ<input id="txDate" type="date" required></label>
+<label>পরিমাণ<input id="txAmount" type="number" min="0" step="0.01" required></label>
+<label>খাত<select id="txCategory"></select></label>
+<label>উদ্দেশ্য / উৎস<input id="txPurpose" placeholder="যেমন: বেতন / বাজার"></label>
+<label>পরিবারের সদস্য<select id="txMember"></select></label>
+<label>Wallet / Account<select id="txAccount"></select></label>
+<label>পেমেন্ট মাধ্যম<select id="txMethod"><option>নগদ</option><option>bKash</option><option>Nagad</option><option>ব্যাংক</option><option>কার্ড</option><option>অন্যান্য</option></select></label>
+<label class="wide">নোট<textarea id="txNote"></textarea></label>
+<div class="wide"><button class="primary">💾 সংরক্ষণ</button><span id="txMsg"></span></div>
+</form></div></section>
+
+<section id="transactions" class="view">
+<div class="panel"><h2>সব লেনদেন</h2>
+<div class="filters"><input id="q" placeholder="🔎 Search"><select id="ft"><option value="">সব</option><option value="income">আয়</option><option value="expense">ব্যয়</option></select><input id="fm" type="month"><button onclick="exportCSV()">CSV Export</button></div>
+<div class="tablewrap"><table><thead><tr><th>তারিখ</th><th>ধরন</th><th>খাত</th><th>উদ্দেশ্য</th><th>সদস্য</th><th>Wallet</th><th>পরিমাণ</th><th></th></tr></thead><tbody id="txBody"></tbody></table></div>
+</div></section>
+
+<section id="budget" class="view">
+<div class="panel"><h2>🎯 মাসিক বাজেট</h2><p class="muted">প্রতি মাসের খাতভিত্তিক বাজেট সেট করুন।</p>
+<form id="budgetForm" class="formgrid"><label>মাস<input id="budgetMonth" type="month" required></label><label>খাত<select id="budgetCat"></select></label><label>বাজেট<input id="budgetAmount" type="number" min="0" required></label><div><button class="primary">বাজেট যোগ করুন</button></div></form>
+<hr><div id="budgetList"></div></div></section>
+
+<section id="bills" class="view">
+<div class="panel"><h2>🔔 বিল ও কিস্তি</h2>
+<form id="billForm" class="formgrid"><label>নাম<input id="billName" required placeholder="ইন্টারনেট বিল"></label><label>পরিমাণ<input id="billAmount" type="number" min="0" required></label><label>পরিশোধের তারিখ<input id="billDue" type="date" required></label><label>ধরন<select id="billType"><option>মাসিক বিল</option><option>কিস্তি</option><option>অন্যান্য</option></select></label><div><button class="primary">যোগ করুন</button></div></form>
+<div id="billList"></div></div></section>
+
+<section id="accounts" class="view">
+<div class="panel"><h2>🏦 Cash / Bank / bKash</h2>
+<form id="accountForm" class="formgrid"><label>Account নাম<input id="accountName" required placeholder="বিকাশ"></label><label>শুরুর ব্যালেন্স<input id="accountOpening" type="number" value="0"></label><div><button class="primary">Account যোগ করুন</button></div></form>
+<div id="accountList"></div></div></section>
+
+<section id="reports" class="view">
+<div class="panel"><h2>📈 রিপোর্ট</h2><div class="reportgrid">
+<label>শুরু<input id="rFrom" type="date"></label><label>শেষ<input id="rTo" type="date"></label><button class="primary" onclick="makeReport()">রিপোর্ট তৈরি</button>
+</div><div id="reportResult"></div></div></section>
+
+<section id="settings" class="view">
+<div class="panel"><h2>⚙️ সেটিংস</h2>
+<label>আয়ের খাত (কমা দিয়ে)<input id="incomeCats"></label>
+<label>ব্যয়ের খাত (কমা দিয়ে)<input id="expenseCats"></label>
+<label>পরিবারের সদস্য (কমা দিয়ে)<input id="members"></label>
+<div class="actions"><button class="primary" onclick="saveSettings()">সেটিংস সংরক্ষণ</button><button class="danger" onclick="clearAll()">সব ডেটা মুছুন</button></div>
+<h3>Google Sheet</h3><p class="muted">Google Apps Script Web App URL দিলে নতুন লেনদেন Sheet-এ পাঠানো যাবে।</p>
+<input id="sheetUrl" placeholder="https://script.google.com/macros/s/.../exec"><button onclick="saveSheet()">URL সংরক্ষণ</button>
+</div></section>
+</main></div>
+<script src="app.js"></script>
+</body></html>
